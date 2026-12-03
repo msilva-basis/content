@@ -23,6 +23,7 @@ class CyberTriageClient(BaseClient):
         password: str,
         verify_server_cert: bool,
         proxy: bool = False,
+        callback_destination_id: str = "",
     ):
         # Normalize the server URL: prepend https:// if no scheme is present
         base_url = (
@@ -35,6 +36,7 @@ class CyberTriageClient(BaseClient):
         # Store credentials used when launching live collections
         self._user = user
         self._password = password
+        self.callback_destination_id = callback_destination_id.strip()
         super().__init__(base_url=base_url, verify=verify_server_cert, headers=req_headers, proxy=proxy)
 
     def list_incidents(self, name: str | None = None) -> list[dict[str, Any]]:
@@ -84,6 +86,12 @@ def triage_endpoint_command(client: CyberTriageClient, args: dict[str, Any]) -> 
         malwareScanRequested=optional_bool(args.get("malware_scan_requested")),
         sendContent=optional_bool(args.get("send_content")),
     )
+    # Ask Cyber Triage to notify the destination when the collection ends; servers before 4.2 reject this field
+    if client.callback_destination_id:
+        request["callback"] = {
+            "destinationId": client.callback_destination_id,
+            "callbackContext": {"xsoarInvestigationId": demisto.investigation()["id"]},
+        }
 
     incident_id = client.get_or_create_incident_id(incident_name)
     host = client.live_psexec(incident_id, request)
@@ -116,10 +124,13 @@ def main() -> None:  # pragma: no cover
     # "insecure" being True means the user opted to skip cert verification
     verify_server_cert = not argToBoolean(params.get("insecure", False))
     proxy = argToBoolean(params.get("proxy", False))
+    callback_destination_id = params.get("callback_destination_id") or ""
 
     demisto.debug(f"Command being called is {command}")
     try:
-        client = CyberTriageClient(server, rest_port, api_auth_token, user, password, verify_server_cert, proxy)
+        client = CyberTriageClient(
+            server, rest_port, api_auth_token, user, password, verify_server_cert, proxy, callback_destination_id
+        )
 
         if command == "test-module":
             return_results(test_module(client))

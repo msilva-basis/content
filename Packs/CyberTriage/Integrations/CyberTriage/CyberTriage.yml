@@ -38,6 +38,11 @@ configuration:
   name: proxy
   type: 8
   required: false
+- display: Callback Destination ID
+  name: callback_destination_id
+  type: 0
+  required: false
+  additionalinfo: "Optional. The Destination ID of a webhook destination in Cyber Triage (Options → Integrations → Webhooks). When set, Cyber Triage notifies that destination when each collection ends, with the XSOAR investigation ID as callbackContext.xsoarInvestigationId. Requires Cyber Triage 4.2 or later."
 script:
   script: ''
   type: python

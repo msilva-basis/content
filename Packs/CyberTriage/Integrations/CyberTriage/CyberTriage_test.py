@@ -113,6 +113,64 @@ def test_triage_endpoint_creates_incident(client, requests_mock):
     assert result.outputs["Endpoint"] == {"IPAddress": "192.0.2.50"}
 
 
+def test_triage_endpoint_requests_callback(requests_mock, mocker):
+    """
+    Given:
+        - an instance with a Callback Destination ID
+    When:
+        - running ct-triage-endpoint from an investigation
+    Then:
+        - ensure the request names the destination and carries the investigation ID as callback context
+    """
+    callback_client = CyberTriageClient(
+        server="ct-server",
+        rest_port="9443",
+        api_auth_token="token",
+        user="admin-user",
+        password="secret",
+        verify_server_cert=True,
+        callback_destination_id=" xsoar-entry ",
+    )
+    mocker.patch.object(CyberTriage.demisto, "investigation", return_value={"id": "4821"})
+    requests_mock.get(f"{BASE_URL}incidents", json=[{"incidentId": 1, "name": "Default"}])
+    psexec = requests_mock.post(f"{BASE_URL}incidents/1/hosts/live-psexec", status_code=202, json=HOST)
+
+    triage_endpoint_command(callback_client, {"host_name": "ct-win10-01"})
+
+    assert psexec.last_request.json() == {
+        "userId": "admin-user",
+        "password": "secret",
+        "hostName": "ct-win10-01",
+        "callback": {"destinationId": "xsoar-entry", "callbackContext": {"xsoarInvestigationId": "4821"}},
+    }
+
+
+def test_triage_endpoint_callback_rejected(requests_mock):
+    """
+    Given:
+        - a Callback Destination ID that Cyber Triage does not know
+    Then:
+        - ensure the server's message is surfaced
+    """
+    callback_client = CyberTriageClient(
+        server="ct-server",
+        rest_port="9443",
+        api_auth_token="token",
+        user="admin-user",
+        password="secret",
+        verify_server_cert=True,
+        callback_destination_id="missing",
+    )
+    requests_mock.get(f"{BASE_URL}incidents", json=[{"incidentId": 1, "name": "Default"}])
+    requests_mock.post(
+        f"{BASE_URL}incidents/1/hosts/live-psexec",
+        status_code=400,
+        json={"status": 400, "message": "No enabled webhook destination has the ID missing."},
+    )
+    with pytest.raises(DemistoException, match="webhook destination"):
+        triage_endpoint_command(callback_client, {"host_name": "ct-win10-01"})
+
+
 def test_triage_endpoint_server_error(client, requests_mock):
     """
     Given:

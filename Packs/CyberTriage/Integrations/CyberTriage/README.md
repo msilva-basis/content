@@ -24,6 +24,13 @@ Download: [https://www.cybertriage.com/download-eval/](https://www.cybertriage.c
 | Windows Admin Credentials | Administrative Windows account used to push the collector to endpoints | True |
 | Trust any certificate (not secure) | Skip SSL certificate verification | False |
 | Use system proxy settings | Route requests through system proxy | False |
+| Callback Destination ID | Destination ID of a Cyber Triage webhook destination to notify when each collection ends. Requires Cyber Triage 4.2 or later. See [Completion callback](#completion-callback). | False |
+
+## Completion Callback
+
+When *Callback Destination ID* is set, each ***ct-triage-endpoint*** request asks Cyber Triage to notify that webhook destination when the collection completes, fails or is canceled. The destination is set up in Cyber Triage under Options → Integrations → Webhooks, with *Notify For* set to API requests only.
+
+The notification carries the ID of the XSOAR investigation the command ran in as `callbackContext.xsoarInvestigationId`, so the destination's body template can use `{{callbackContext.xsoarInvestigationId}}` to act on that same incident.
 
 ## Commands
 

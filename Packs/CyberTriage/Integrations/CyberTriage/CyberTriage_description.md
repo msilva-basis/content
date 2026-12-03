@@ -12,6 +12,7 @@ To configure the integration, provide the following:
 - **Windows Admin Credentials** — Username and password of a Windows administrative account used to push the collection tool to target endpoints. A domain account can be given as `DOMAIN\user`. See the [documentation](https://docs.cybertriage.com/en/latest/chapters/importing/psexec.html) for more information.
 - **Trust any certificate (not secure)** — Enable to skip SSL certificate verification (useful for self-signed certificates).
 - **Use system proxy settings** — Enable if your environment routes traffic through a proxy.
+- **Callback Destination ID** — Optional. The Destination ID of a Cyber Triage webhook destination to notify when each collection ends. The notification carries this XSOAR investigation's ID as `callbackContext.xsoarInvestigationId`. Requires Cyber Triage 4.2 or later.
 
 ---
 
